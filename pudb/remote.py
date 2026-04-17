@@ -225,59 +225,9 @@ class RemoteDebugger(Debugger):
             self, stdin=self._handle, stdout=self._handle, term_size=term_size
         )
 
-    def get_client(self,
-                host: str,
-                port: int,
-                search_limit: int = 100,
-                reverse: bool = False
-            ) -> tuple[socket.socket, tuple[str, int]]:
-        if reverse:
-            self.host, self.port = host, port
-            client, address = self.get_reverse_socket_client(host, port)
-            self.ident = f"{self.me}:{self.port}"
-        else:
-            self._sock, conn_info = self.get_socket_client(
-                host, port, search_limit=search_limit,
-            )
-            self.host, self.port = conn_info
-            self.ident = f"{self.me}:{self.port}"
-            self.say(BANNER.format(self=self))
-            client, address = self._sock.accept()
-        client.setblocking(True)
-        return client, (address, self.port)
 
-    def get_reverse_socket_client(self, host: str, port: int):
-        sock = socket.socket()
-        try:
-            sock.connect((host, port))
-            sock.setblocking(True)
-        except OSError as exc:
-            if exc.errno == errno.ECONNREFUSED:
-                raise ValueError(CONN_REFUSED.format(self=self)) from exc
-            raise
-        return sock, sock.getpeername()
 
-    def get_socket_client(self, host: str, port: int, search_limit: int):
-        sock, this_port = self.get_avail_port(host, port, search_limit)
-        sock.setblocking(True)
-        sock.listen(1)
-        return sock, (host, this_port)
 
-    def get_avail_port(self, host: str, port: int, search_limit: int = 100):
-        this_port = None
-        for i in range(search_limit):
-            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-            this_port = port + i
-            try:
-                sock.bind((host, this_port))
-            except OSError as exc:
-                if exc.errno in [errno.EADDRINUSE, errno.EINVAL]:
-                    continue
-                raise
-            else:
-                return sock, this_port
-        raise RuntimeError(NO_AVAILABLE_PORT.format(self=self))
 
     def say(self, m: str):
         print(m, file=self.out)
@@ -356,12 +306,4 @@ def debug_remote_on_single_rank(
     :param args: the arguments passed to ``func``.
     :param kwargs: the kwargs passed to ``func``.
     """
-    if comm.rank == rank:
-        debugger().runcall(func, *args, **kwargs)
-    else:
-        try:
-            func(*args, **kwargs)
-        finally:
-            from time import sleep
-            while True:
-                sleep(1)
+    pass

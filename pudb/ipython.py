@@ -16,24 +16,7 @@ def pudb(line):
     %pudb test.py [args]
         Run script test.py under PuDB.
     """
-
-    # Get the running instance
-
-    if not line.strip():
-        print(pudb.__doc__)
-        return
-
-    from IPython.utils.process import arg_split
-    args = arg_split(line)
-
-    path = os.path.abspath(args[0])
-    args = args[1:]
-    if not os.path.isfile(path):
-        from IPython.core.error import UsageError
-        raise UsageError(f"%pudb: file {path} does not exist")
-
-    from pudb import runscript
-    runscript(path, args)
+    pass
 
 
 register_line_magic(pudb)

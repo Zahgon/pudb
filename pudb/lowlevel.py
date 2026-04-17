@@ -45,8 +45,6 @@ if TYPE_CHECKING:
 logfile: list[str | None] = [None]
 
 
-def getlogfile():
-    return logfile[0]
 
 
 def setlogfile(destfile: str):
@@ -63,25 +61,6 @@ class TerminalOrStreamHandler(logging.StreamHandler):
     Logging handler that sends errors either to the terminal window or to
     stderr, depending on whether the debugger is active.
     """
-    @override
-    def emit(self, record: logging.LogRecord):
-        from pudb import _get_debugger, _have_debugger
-        logfile = getlogfile()
-
-        self.acquire()
-        try:
-            if logfile is not None:
-                message = self.format(record)
-                with open(logfile, "a") as openfile:
-                    openfile.write(f"\n{message}\n")
-            elif _have_debugger():
-                dbg = _get_debugger()
-                message = self.format(record)
-                dbg.ui.add_cmdline_content(message, "command line error")
-            else:
-                super().emit(record)
-        finally:
-            self.release()
 
 
 def _init_loggers():
@@ -347,35 +326,6 @@ class ConsoleSingleKeyReader:
             import termios
             termios.tcsetattr(sys.stdin, termios.TCSADRAIN, self.prev_settings)
 
-    def get_single_key(self):
-        if _keyread_impl == KeyReadImpl.GETCH:
-            import msvcrt
-            # https://docs.python.org/3/library/msvcrt.html#msvcrt.getch
-            # Most keys are returned in the first getch() call. Some
-            # special keys (function keys, cursor, keypad) require
-            # another call when the first returned '\0' or '\xe0'.
-            c = msvcrt.getch()
-            if c in ("\x00", "\xe0"):
-                c = msvcrt.getch()
-            return c
-
-        elif _keyread_impl == KeyReadImpl.SELECT:
-            import select
-            rset, _, _ = select.select([sys.stdin], [], [], None)
-            assert sys.stdin in rset
-            return sys.stdin.read(1)
-
-        # Strictly speaking putting the fallback here which requires
-        # pressing ENTER is not correct, this is the "non buffered"
-        # console support code. But it simplifies call sites. And is
-        # easy to tell by users because a prompt is provided. This is
-        # the most portable approach, and backwards compatible with
-        # earlier PuDB releases. It's a most appropriate default for
-        # otherwise unsupported platforms. Or when users choose to
-        # not accept single key presses, or keys other than ENTER.
-        else:
-            input("Hit Enter to return:")
-            return None
 
 # }}}
 

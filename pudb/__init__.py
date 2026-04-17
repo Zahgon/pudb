@@ -54,23 +54,8 @@ __version__ = VERSION
 
 
 class PudbShortcuts:
-    @property
-    def db(self):  # noqa: RUF066
-        dbg = _get_debugger()
+    pass
 
-        import threading
-        if isinstance(threading.current_thread(), threading._MainThread):
-            set_interrupt_handler()
-        dbg.set_trace(sys._getframe().f_back)
-
-    @property
-    def go(self):  # noqa: RUF066
-        dbg = _get_debugger()
-
-        import threading
-        if isinstance(threading.current_thread(), threading._MainThread):
-            set_interrupt_handler()
-        dbg.set_trace(sys._getframe().f_back, paused=False)
 
 
 import builtins
@@ -111,13 +96,6 @@ def _get_debugger(**kwargs):
         return Debugger._current_debugger[0]
 
 
-def _have_debugger():
-    try:
-        from pudb.debugger import Debugger
-        return bool(Debugger._current_debugger)
-    except ImportError:
-        # Import cycles may happen if function is called during early startup
-        return False
 
 
 import signal  # noqa
@@ -252,24 +230,10 @@ def _runscript(
     sys.path = prev_sys_path
 
 
-def runstatement(
-            statement: str,
-            globals: dict[str, Any] | None = None,
-            locals: Mapping[str, Any] | None = None
-        ):
-    return _get_debugger().run(statement, globals, locals)
 
 
-def runeval(expression, globals=None, locals=None):
-    return _get_debugger().runeval(expression, globals, locals)
 
 
-def runcall(
-            func: Callable[P, ResultT],
-            *args: P.args,
-            **kwargs: P.kwargs
-        ) -> ResultT | None:
-    return _get_debugger().runcall(func, *args, **kwargs)
 
 
 def set_trace(paused: bool = True):
@@ -292,9 +256,6 @@ def set_trace(paused: bool = True):
 start = set_trace
 
 
-def _interrupt_handler(signum, frame):
-    from pudb import _get_debugger
-    _get_debugger().set_trace(frame, as_breakpoint=False)
 
 
 def set_interrupt_handler(interrupt_signal: int | None = None):

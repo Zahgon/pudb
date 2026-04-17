@@ -293,8 +293,6 @@ class VariableWidget(urwid.Widget):
         return (f"VariableWidget: {self.value_str}, level {self.nesting_level}, "
             f"at {self.id_path}")
 
-    def selectable(self):
-        return True
 
     def _get_wrapped_lines(self, maxcol: int) -> list[str]:
         """
@@ -322,13 +320,7 @@ class VariableWidget(urwid.Widget):
         :param focus: True if this widget or one of its children is in focus
         :return: The number of rows required for this widget
         """
-        if self.wrap:
-            return len(self._get_wrapped_lines(size[0]))
-
-        if len(self._get_wrapped_lines(size[0])) > 1:
-            return 2
-        else:
-            return 1
+        pass
 
     @override
     def render(self, size: tuple[int], focus: bool = False) -> urwid.Canvas:
@@ -457,59 +449,14 @@ STR_SAFE_TYPES = get_str_safe_types()
 # }}}
 
 
-def default_stringifier(value: object):
-    if isinstance(value, BASIC_TYPES):
-        return repr(value)
-
-    if HAVE_NUMPY and isinstance(value, numpy.ndarray):
-        return f"{type(value).__name__}({value.dtype}) {value.shape}"
-
-    elif HAVE_NUMPY and isinstance(value, numpy.number):
-        return str(f"{value} ({value.dtype})")
-
-    elif isinstance(value, STR_SAFE_TYPES):
-        try:
-            return str(value)
-        except Exception:
-            message = "string safe type stringifier failed"
-            ui_log.exception(message)
-            return f"!! {message} !!"
-
-    elif hasattr(type(value), "safely_stringify_for_pudb"):
-        try:
-            # (E.g.) Mock objects will pretend to have this
-            # and return nonsense.
-            result = cast("str", value.safely_stringify_for_pudb())  # pyright: ignore[reportUnknownMemberType, reportAttributeAccessIssue]
-        except Exception:
-            message = "safely_stringify_for_pudb call failed"
-            ui_log.exception(message)
-            result = f"!! {message} !!"
-
-        if isinstance(result, str):
-            return str(result)
-
-    elif isinstance(value, Sized):
-        try:
-            # Example: numpy arrays with shape == () raise on len()
-            obj_len = len(value)
-        except TypeError:
-            pass
-        else:
-            return f"{type(value).__name__} ({obj_len})"
-
-    return str(type(value).__name__)
 
 
 def type_stringifier(value: object):
     return str(type(value).__name__)
 
 
-def id_stringifier(obj: object):
-    return f"{id(obj):#x}"
 
 
-def error_stringifier(_: object) -> str:
-    return "ERROR: Invalid custom stringifier file."
 
 
 custom_stringifier_dict = {}

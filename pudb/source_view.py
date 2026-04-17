@@ -54,9 +54,6 @@ class SourceLine(urwid.Widget):
     is_current: bool = False
     highlight: bool = False
 
-    @override
-    def selectable(self):
-        return True
 
     def set_current(self, is_current: bool):
         self.is_current = is_current
@@ -66,13 +63,7 @@ class SourceLine(urwid.Widget):
         self.highlight = highlight
         self._invalidate()
 
-    def set_breakpoint(self, has_breakpoint: bool):
-        self.has_breakpoint = has_breakpoint
-        self._invalidate()
 
-    @override
-    def rows(self, size, focus=False):
-        return 1
 
     @override
     def render(self, size: tuple[int, int], focus: bool = False):
@@ -205,24 +196,7 @@ class ArgumentParser:
 
     def parse_token(self, token, s):
         """Parse token. Return None or replacement token type"""
-        if self.state == ParseState.idle:
-            if token in (self.t.Name.Function, self.t.Name.Function.Magic):
-                self.state = ParseState.found_function
-                self.paren_level = 0
-        elif self.state == ParseState.found_function:
-            if token is self.t.Punctuation and s == "(":
-                self.state = ParseState.found_open_paren
-                self.paren_level = 1
-        else:
-            if (token is self.t.Name):
-                return self.t.Token.Argument
-            elif token is self.t.Punctuation and s == ")":
-                self.paren_level -= 1
-            elif token is self.t.Punctuation and s == "(":
-                self.paren_level += 1
-            if self.paren_level == 0:
-                self.state = ParseState.idle
-        return None
+        pass
 
 
 try:
@@ -322,66 +296,8 @@ else:
             self.lineno_format = lineno_format
             self.breakpoints = breakpoints
 
-        def add_snippet(self, ttype, s):
-            if not s:
-                return
 
-            # Find function arguments. When found, change their
-            # ttype to t.Token.Argument
-            new_ttype = argument_parser.parse_token(ttype, s)
-            if new_ttype:
-                ttype = new_ttype
 
-            # Translate tokens
-            if ttype in ATTR_TRANSLATE and s in ATTR_TRANSLATE[ttype]:
-                ttype = ATTR_TRANSLATE[ttype][s]
-
-            # Translate dunder method tokens
-            # NOTE: leaves "Magic" name tokens alone
-            if (ttype == t.Name.Function
-                    and s.startswith("__")
-                    and s.endswith("__")):
-                ttype = t.Token.Dunder
-
-            while ttype not in ATTR_MAP:
-                if ttype.parent is not None:
-                    ttype = ttype.parent
-                else:
-                    raise RuntimeError(
-                            f"untreated token type: {ttype!s}")
-
-            attr = ATTR_MAP[ttype]
-
-            self.current_line += s
-            self.current_attr.append((attr, len(s)))
-
-        def shipout_line(self):
-            self.result.append(
-                SourceLine(
-                    self.debugger_ui,
-                    self.current_line,
-                    self.lineno_format % self.lineno,
-                    self.current_attr,
-                    has_breakpoint=self.lineno in self.breakpoints,
-                ))
-            self.current_line = ""
-            self.current_attr = []
-            self.lineno += 1
-
-        def format(self, tokensource, outfile):
-            for ttype, value in tokensource:
-                while True:
-                    newline_pos = value.find("\n")
-                    if newline_pos == -1:
-                        self.add_snippet(ttype, value)
-                        break
-                    else:
-                        self.add_snippet(ttype, value[:newline_pos])
-                        self.shipout_line()
-                        value = value[newline_pos+1:]
-
-            if self.current_line:
-                self.shipout_line()
 
     def format_source(
                 debugger_ui: DebuggerUI,

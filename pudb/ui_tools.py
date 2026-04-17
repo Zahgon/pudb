@@ -111,9 +111,6 @@ def focus_widget_in_container(container, widget) -> None:
 
 
 class SelectableText(urwid.Text):
-    @override
-    def selectable(self):
-        return True
 
     @override
     def keypress(self, size: UrwidSize, key: str):
@@ -188,13 +185,7 @@ class StackFrame(urwid.Widget):
         self.filename = filename
         self.line = line
 
-    @override
-    def selectable(self):
-        return True
 
-    @override
-    def rows(self, size: UrwidSize, focus: bool = False):
-        return 1
 
     @override
     def render(self, size: UrwidSize, focus: bool = False):
@@ -242,11 +233,7 @@ class BreakpointFrame(urwid.Widget):
         self.enabled = breakpoint.enabled
         self.hits = breakpoint.hits
 
-    def selectable(self):
-        return True
 
-    def rows(self, size, focus=False):
-        return 1
 
     def render(self, size, focus=False):
         maxcol = size[0]
@@ -297,23 +284,6 @@ class SearchController:
         del self.ui.lhs_col.contents[0]
         self.ui.lhs_col.set_focus(self.ui.lhs_col.widget_list[0])
 
-    def open_search_ui(self):
-        lhs_col = self.ui.lhs_col
-
-        if self.search_box is None:
-            _, self.search_start = self.ui.source.get_focus()
-
-            self.search_box = SearchBox(self)
-            self.search_AttrMap = urwid.AttrMap(
-                    self.search_box, "search box")
-
-            lhs_col.item_types.insert(
-                    0, ("flow", None))
-            lhs_col.widget_list.insert(0, self.search_AttrMap)
-            self.ui.reset_cmdline_size()
-
-        self.ui.columns.set_focus(lhs_col)
-        lhs_col.set_focus(self.search_AttrMap)
 
     def perform_search(self, dir, s=None, start=None, update_search_start=False):
         self.cancel_highlight()

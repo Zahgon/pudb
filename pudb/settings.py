@@ -238,66 +238,6 @@ def edit_config(ui: DebuggerUI, conf_dict: ConfDict):
     def _update_wrap_variables():
         ui.update_var_view()
 
-    def _update_config(
-                check_box: CheckBox,
-                new_state: bool,
-                option_newvalue: tuple[str, str | None]
-            ):
-        option, newvalue = option_newvalue
-        new_conf_dict: ConfDict = cast("ConfDict", cast("object", {option: newvalue}))
-        if option == "theme":
-            # only activate if the new state of the radio button is 'on'
-            if new_state:
-                if newvalue is None:
-                    # Select the custom theme entry dialog
-                    lb.set_focus(lb_contents.index(theme_edit_list_item))
-                    return
-
-                conf_dict.update({"theme": newvalue})
-                _update_theme()
-
-        elif option == "line_numbers":
-            new_conf_dict["line_numbers"] = not check_box.get_state()
-            conf_dict.update(new_conf_dict)
-            _update_line_numbers()
-
-        elif option == "prompt_on_quit":
-            new_conf_dict["prompt_on_quit"] = not check_box.get_state()
-            conf_dict.update(new_conf_dict)
-            _update_prompt_on_quit()
-
-        elif option == "hide_cmdline_win":
-            new_conf_dict["hide_cmdline_win"] = not check_box.get_state()
-            conf_dict.update(new_conf_dict)
-            _update_hide_cmdline_win()
-
-        elif option == "current_stack_frame":
-            # only activate if the new state of the radio button is 'on'
-            if new_state:
-                conf_dict.update(new_conf_dict)
-                _update_current_stack_frame()
-
-        elif option == "stringifier":
-            # only activate if the new state of the radio button is 'on'
-            if new_state:
-                if newvalue is None:
-                    lb.set_focus(lb_contents.index(stringifier_edit_list_item))
-                    return
-
-                conf_dict["stringifier"] = cast("Stringifier", newvalue)
-                _update_stringifier()
-
-        elif option == "default_variables_access_level":
-            # only activate if the new state of the radio button is 'on'
-            if new_state:
-                conf_dict.update(
-                    default_variables_access_level=cast("VarAccessLevel", newvalue))
-                _update_default_variables_access_level()
-
-        elif option == "wrap_variables":
-            new_conf_dict["wrap_variables"] = not check_box.get_state()
-            conf_dict.update(new_conf_dict)
-            _update_wrap_variables()
 
     heading = urwid.Text("This is the preferences screen for PuDB. "
         "Hit Ctrl-P at any time to get back to it.\n\n"
@@ -584,58 +524,8 @@ def edit_config(ui: DebuggerUI, conf_dict: ConfDict):
 
 # {{{ breakpoint saving
 
-def parse_breakpoints(lines: Iterable[str]):
-    # b [ (filename:lineno | function) [, "condition"] ]
-
-    breakpoints: list[tuple[str, int, bool, str | None, str | None]] = []
-    for arg in lines:
-        if not arg:
-            continue
-        arg = arg[1:]
-
-        filename = None
-        lineno = None
-        cond = None
-        comma = arg.find(",")
-
-        if comma > 0:
-            # parse stuff after comma: "condition"
-            cond = arg[comma+1:].lstrip()
-            arg = arg[:comma].rstrip()
-
-        colon = arg.rfind(":")
-        funcname = None
-
-        if colon > 0:
-            filename = arg[:colon].strip()
-
-            f = lookup_module(filename)
-            if not f:
-                continue
-            else:
-                filename = f
-
-            arg = arg[colon+1:].lstrip()
-            try:
-                lineno = int(arg)
-            except ValueError:
-                continue
-        else:
-            continue
-
-        if get_breakpoint_invalid_reason(filename, lineno) is None:
-            breakpoints.append((filename, lineno, False, cond, funcname))
-
-    return breakpoints
 
 
-def get_breakpoints_file_name():
-    from os.path import join
-    save_path = get_save_config_path()
-    if not save_path:
-        return None
-    else:
-        return join(save_path, SAVED_BREAKPOINTS_FILE_NAME)
 
 
 def load_breakpoints():
@@ -643,42 +533,14 @@ def load_breakpoints():
     Loads and check saved breakpoints out from files
     Returns: list of tuples
     """
-    from os.path import isdir, join
-
-    file_names: list[str] = []
-    for cdir in XDG_CONFIG_DIRS:
-        if isdir(cdir):
-            file_names.extend(join(cdir, XDG_CONF_RESOURCE, name) for name in [
-                SAVED_BREAKPOINTS_FILE_NAME, BREAKPOINTS_FILE_NAME])
-
-    lines: list[str] = []
-    for fname in file_names:
-        try:
-            with open(fname) as rc_file:
-                lines.extend([line.strip() for line in rc_file])
-        except OSError:
-            pass
-
-    return parse_breakpoints(lines)
+    pass
 
 
 def save_breakpoints(bp_list: Sequence[Breakpoint]):
     """
     :arg bp_list: a list of `bdb.Breakpoint` objects
     """
-    save_path = get_breakpoints_file_name()
-    if not save_path:
-        return
-
-    with open(save_path, "w") as histfile:
-        for bp_file, bp_line, bp_cond in {
-                    (bp.file, bp.line, bp.cond)
-                    for bp in bp_list}:
-            line = f"b {bp_file}:{bp_line}"
-            if bp_cond:
-                line += f", {bp_cond}"
-            line += "\n"
-            histfile.write(line)
+    pass
 
 # }}}
 
